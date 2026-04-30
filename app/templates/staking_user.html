@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stake Tokens — TokenApp</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="inner-page">
+
+    <nav class="navbar">
+        <a href="/dashboard/{{ username }}">🪙 Home</a>
+        <span class="sep">|</span>
+        <a href="/create_token/{{ username }}">Create Token</a>
+        <span class="sep">|</span>
+        <a href="/transfer/{{ username }}">Transfer Token</a>
+        <span class="sep">|</span>
+        <a href="/create_pool/{{ username }}">Create Pool</a>
+        <span class="sep">|</span>
+        <a href="/swap/{{ username }}">Swap</a>
+        <span class="sep">|</span>
+        {% if active_staking_tokens %}
+            <a href="/staking/{{ username }}">Stake</a>
+            <span class="sep">|</span>
+        {% endif %}
+        <a href="/logout">Logout</a>
+        <span class="sep">-</span>
+        {% if user.is_admin %}
+            <button class="copy-btn" onclick="window.location.href='/manage_staking/{{ username }}'">Manage Stake</button>
+        {% endif %}
+        <span class="current-user">👤 {{ username }}</span>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash-{{ category }}">
+                {{ "⚠️" if category == "error" else "✅" }} {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    <div class="page-title">Staking Dashboard</div>
+
+    <div class="section">
+        <h3>Your Active Stakes</h3>
+        <p class="text-muted text-sm mb-20">Overview of your tokens currently locked in smart contracts.</p>
+        
+        <div class="stats-grid">
+            {% for token in active_staking_tokens %}
+                <div class="stat-card">
+                    <div class="token-name">{{ token.token_name }} ({{ token.token_symbol }})</div>
+                    <div class="staked-amount">{{ staking_balances[token.id] }}</div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="section admin-section">
+        <h3>Manage Stake</h3>
+        <p class="text-muted text-sm mb-20">Lock more tokens to increase your rewards or withdraw your existing stake.</p>
+
+        <form action="/staking/{{ username }}" method="POST">
+            
+            <div class="form-group">
+                <label>Select Token</label>
+                <select name="token_id" required>
+                    {% for token in active_staking_tokens %}
+                        <option value="{{ token.id }}">{{ token.token_name }} ({{ token.token_symbol }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Amount</label>
+                <input type="number" step="0.01" name="amount" required placeholder="Enter Amount (e.g. 100)">
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" name="action" value="stake" class="btn-success"
+                        {% if active_staking_tokens|length == 0 %}disabled{% endif %}>
+                    Stake Tokens
+                </button>
+
+                <button type="submit" name="action" value="unstake" class="btn-danger"
+                        {% if active_staking_tokens|length == 0 %}disabled{% endif %}>
+                    Unstake & Claim
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const flashMessages = document.querySelectorAll('[class^="flash-"]');
+            if (flashMessages.length > 0) {
+                setTimeout(() => {
+                    flashMessages.forEach(msg => {
+                        msg.style.transition = "opacity 0.5s ease";
+                        msg.style.opacity = "0";
+                        setTimeout(() => msg.remove(), 500);
+                    });
+                }, 30000);
+            }
+        });
+    </script>
+</body>
+</html>
